@@ -528,7 +528,7 @@
 </view>
 
 <!-- ==================== 底部导航 ==================== -->
-<view class="tabbar">
+<view class="tabbar" style="padding-bottom: {{tabbarPad}}">
   <view class="tab-item {{tab === item.id ? 'active' : ''}}" wx:for="{{tabs}}" wx:key="id" bindtap="switchTab" data-tab="{{item.id}}">
     <text class="tab-icon">{{item.icon}}</text>
     <text>{{item.name}}</text>

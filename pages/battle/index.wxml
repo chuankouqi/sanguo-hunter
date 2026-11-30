@@ -19,7 +19,8 @@
   <view class="stage-wrap">
     <canvas id="stage" type="2d" class="stage-canvas"></canvas>
     <view class="scene-label">{{sub}}</view>
-    <view class="loading" wx:if="{{!ready}}">布阵中…</view>
+    <view class="loading" wx:if="{{!ready && !canvasFail}}">布阵中…</view>
+    <view class="loading canvas-fail" wx:if="{{canvasFail}}">{{canvasFail}}</view>
   </view>
 
   <!-- 底部战报与控制 -->

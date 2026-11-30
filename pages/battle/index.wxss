@@ -101,6 +101,13 @@
   color: rgba(232, 220, 196, 0.7);
 }
 
+/* 画布不可用时的降级提示 */
+.canvas-fail {
+  color: #d9a05a;
+  font-size: 26rpx;
+  letter-spacing: 2rpx;
+}
+
 /* ---------------- 底部 ---------------- */
 .battle-bottom {
   padding: 12rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));

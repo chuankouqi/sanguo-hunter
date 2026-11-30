@@ -1,5 +1,6 @@
 var D = require('../../utils/data.js');
 var S = require('../../utils/store.js');
+var Device = require('../../utils/device.js');
 
 var PAGE_SIZE = 999;
 
@@ -43,6 +44,9 @@ Page({
     // 提示浮层
     modal: { show: false, title: '', lines: [], actions: [] },
     toast: '',
+    // 平台信息（HarmonyOS 兼容）：底部安全区避让
+    tabbarPad: 'env(safe-area-inset-bottom)',
+    isOhos: false,
     // 图鉴筛选项
     codexFactions: ['全部'].concat(D.FACTIONS),
     codexRarities: ['全部', '武神', '名将', '统将', '良将', '义士'],
@@ -52,7 +56,27 @@ Page({
   onLoad: function () {
     this.state = S.loadState();
     this.buildStatic();
+    this.applyEnv();
     this.refresh();
+  },
+
+  /**
+   * 平台适配：HarmonyOS 等平台状态栏/安全区与安卓 iOS 不同，
+   * 固定底栏需要按实际安全区数值避让，避免与home指示条重叠。
+   */
+  applyEnv: function () {
+    var app = null;
+    try {
+      if (typeof getApp === 'function') app = getApp();
+    } catch (e) {
+      app = null;
+    }
+    var dev = (app && app.globalData && app.globalData.device) || Device.detect();
+    var pad = Device.bottomInset(dev);
+    var patch = { isOhos: !!dev.isOhos };
+    // env() 不可用时用 JS 计算值兜底
+    if (pad > 0) patch.tabbarPad = pad + 'rpx';
+    this.setData(patch);
   },
 
   onShow: function () {

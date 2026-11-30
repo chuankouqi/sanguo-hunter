@@ -4,11 +4,13 @@
 var S = require('../../utils/store.js');
 var D = require('../../utils/data.js');
 var FX = require('../../utils/battle-fx.js');
+var Device = require('../../utils/device.js');
 var BattleRenderer = require('../../utils/battle-renderer.js');
 
 Page({
   data: {
     ready: false,
+    canvasFail: '',
     title: '',
     sub: '',
     mode: 'stage',
@@ -72,12 +74,25 @@ Page({
     var query = this.createSelectorQuery();
     query.select('#stage').fields({ node: true, size: true }).exec(function (res) {
       if (!res || !res[0] || !res[0].node) {
-        wx.showToast({ title: '画布初始化失败', icon: 'none' });
+        self.failCanvas('画布初始化失败');
         return;
       }
       var canvas = res[0].node;
-      var ctx = canvas.getContext('2d');
-      var dpr = (wx.getWindowInfo ? wx.getWindowInfo().pixelRatio : wx.getSystemInfoSync().pixelRatio) || 2;
+      var ctx = null;
+      try {
+        ctx = canvas.getContext('2d');
+      } catch (e) {
+        ctx = null;
+      }
+      if (!ctx) {
+        // 老旧基础库 / 部分平台（如未适配 ArkWeb 的环境）不支持 canvas 2d
+        self.failCanvas('当前环境不支持 Canvas 2D 演出');
+        return;
+      }
+
+      // 平台差异：HarmonyOS / PC 端 dpr 与安全区不同，统一用 device 模块取值
+      var win = Device.readWindowInfo();
+      var dpr = win.pixelRatio || 2;
       canvas.width = res[0].width * dpr;
       canvas.height = res[0].height * dpr;
 
@@ -89,9 +104,9 @@ Page({
         height: res[0].height,
         bgImage: null,
         makeOffscreen: function (w, h) {
-          if (wx.createOffscreenCanvas) {
-            try { return wx.createOffscreenCanvas({ type: '2d', width: w, height: h }); } catch (e) { }
-          }
+          // 离屏画布用于角色受击着色，部分平台不支持，需降级
+          if (!wx.createOffscreenCanvas || !Device.canIUse('createOffscreenCanvas')) return null;
+          try { return wx.createOffscreenCanvas({ type: '2d', width: w, height: h }); } catch (e) { }
           return null;
         },
         onAction: function (info) { self.handleAction(info); },
@@ -113,6 +128,18 @@ Page({
         self.renderer.load(self.script, self.preview.win);
       });
     });
+  },
+
+  /**
+   * 画布不可用时的降级：给出明确提示并直接结算，不让玩家卡在空白页
+   */
+  failCanvas: function (msg) {
+    var self = this;
+    this.setData({ ready: true, canvasFail: msg });
+    wx.showToast({ title: msg, icon: 'none' });
+    setTimeout(function () {
+      if (self.preview) self.handleFinish({ win: self.preview.win });
+    }, 1200);
   },
 
   loadSprites: function (done) {

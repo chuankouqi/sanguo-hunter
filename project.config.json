@@ -34,8 +34,8 @@
     "ignoreUploadUnusedFiles": true
   },
   "compileType": "miniprogram",
-  "libVersion": "3.5.5",
-  "appid": "touristappid",
+  "libVersion": "3.18.0",
+  "appid": "wx796aecf449906f75",
   "projectname": "sanguo-hunter",
   "condition": {},
   "editorSetting": {
