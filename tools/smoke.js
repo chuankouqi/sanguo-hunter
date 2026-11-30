@@ -2,11 +2,17 @@
 global.wx = {
   _s: {},
   getStorageSync: function (k) { return this._s[k]; },
-  setStorageSync: function (k, v) { this._s[k] = v; }
+  setStorageSync: function (k, v) { this._s[k] = v; },
+  navigateTo: function (o) { global.__navTo = o.url; },
+  navigateBack: function () { global.__navBack = true; },
+  showToast: function (o) { global.__toast = o.title; },
+  getWindowInfo: function () { return { pixelRatio: 2, windowWidth: 375, windowHeight: 667 }; },
+  createOffscreenCanvas: function () { return null; }
 };
 
 var path = require('path');
 var ROOT = path.resolve(process.argv[2] || '.');
+var S = require(path.join(ROOT, 'utils/store.js'));
 global.Page = function (cfg) { global.pageConfig = cfg; };
 
 require(path.join(ROOT, 'pages/index/index.js'));
@@ -57,14 +63,7 @@ page.selectChapter(ev({ index: 2 }));
 check('切到第 3 章', page.data.campaign.chapterIndex === 2);
 page.selectChapter(ev({ index: 0 }));
 page.openStage(ev({ index: 0 }));
-check('战斗浮层打开', page.data.battle.show === true);
-check('战斗有回合数据', page.data.battle.rounds.length > 0);
-check('战斗日志非空', page.data.battle.logs.length > 0);
-check('日志有类型标签', !!page.data.battle.logs[0].typeText);
-page.skipBattle();
-check('跳过战斗', page.data.battle.roundIndex === page.data.battle.rounds.length);
-page.closeBattle();
-check('关闭战斗', page.data.battle.show === false);
+check('点击关卡跳转战斗页', global.__navTo === '/pages/battle/index?mode=stage&arg=0');
 // 扫荡（先推进进度）
 var st = page.state;
 for (var i = 0; i < 3; i++) { require(path.join(ROOT, 'utils/store.js')).fightStage(st, i); }
@@ -78,10 +77,8 @@ console.log('\n=== 征战：英灵塔 ===');
 page.switchBattleMode(ev({ mode: 'tower' }));
 check('切到英灵塔', page.data.battleMode === 'tower');
 page.towerFight();
-check('塔战斗触发', page.data.battle.show === true);
-page.skipBattle();
-page.closeBattle();
-check('塔层数已记录', page.data.tower.maxFloor >= 1);
+check('塔战斗跳转', /\/pages\/battle\/index\?mode=tower/.test(global.__navTo || ''));
+check('塔层结算入口可用', typeof S.previewBattle === 'function' && typeof S.settleBattle === 'function');
 
 console.log('\n=== 征战：竞技场 ===');
 page.switchBattleMode(ev({ mode: 'arena' }));
@@ -89,18 +86,14 @@ check('切到竞技场', page.data.battleMode === 'arena');
 check('NPC 列表', page.data.arena.list.length === 20);
 page.selectArena(ev({ index: 3 }));
 page.arenaFight();
-check('切磋触发', page.data.battle.show === true);
-page.skipBattle();
-page.closeBattle();
+check('切磋跳转', /\/pages\/battle\/index\?mode=arena/.test(global.__navTo || ''));
 
 console.log('\n=== 征战：世界 BOSS ===');
 page.switchBattleMode(ev({ mode: 'boss' }));
 check('切到 BOSS', page.data.battleMode === 'boss');
 check('BOSS 列表', page.data.boss.list.length === 4);
 page.selectBoss();
-check('BOSS 战触发', page.data.battle.show === true);
-page.skipBattle();
-page.closeBattle();
+check('BOSS 战跳转', /\/pages\/battle\/index\?mode=boss/.test(global.__navTo || ''));
 
 console.log('\n=== 招募 ===');
 page.switchTab(ev({ tab: 'gacha' }));
@@ -133,10 +126,16 @@ setTimeout(function () {
   check('连续升级', page.data.detail.level > 2);
   page.upgradeSkill();
   check('技能升级', page.data.detail.skillLv > 1);
+  // 养成消耗较大，补充资源以覆盖强化/突破的花费
+  page.state.res.iron = 99999;
+  page.state.res.silver = 999999;
+  page.state.res.soul = 99999;
+  page.state.res.gold = 99999;
   page.equipItem(ev({ id: 'w_qingguang' }));
   check('装备穿戴', page.data.detail.equippedSlots[0].name === '青釭剑', page.data.detail.equippedSlots[0].name);
   page.upgradeEquip(ev({ slot: 'weapon' }));
-  check('装备强化', page.data.detail.equippedSlots[0].level >= 1);
+  check('装备强化', page.data.detail.equippedSlots[0].level >= 1,
+    'lv=' + page.data.detail.equippedSlots[0].level + ' iron=' + page.state.res.iron + ' toast=' + global.__toast);
   page.starUpCard();
   check('突破（可能资源不足但不应崩）', page.data.detail != null);
   page.filterLineup(ev({ filter: '猛将' }));

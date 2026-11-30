@@ -536,37 +536,6 @@
   </view>
 </view>
 
-<!-- ==================== 战斗浮层 ==================== -->
-<view class="battle-layer" wx:if="{{battle.show}}">
-  <view class="battle-inner">
-    <view class="battle-title">{{battle.title}}</view>
-    <view class="battle-round">第 {{battle.roundIndex + 1}} / {{battle.rounds.length}} 回合</view>
-    <view class="battle-stage">
-      <view class="bs-side">
-        <view class="bs-fighter">我军</view>
-        <view class="bs-hp"><view class="bs-hp-in" style="width:{{battle.allyHpPct}}%"></view></view>
-      </view>
-      <view class="bs-vs">斩</view>
-      <view class="bs-side">
-        <view class="bs-fighter">敌军</view>
-        <view class="bs-hp enemy"><view class="bs-hp-in" style="width:{{battle.enemyHpPct}}%"></view></view>
-      </view>
-    </view>
-    <scroll-view class="battle-log" scroll-y="true" style="max-height:520rpx">
-      <view class="log-item" wx:for="{{battle.logs}}" wx:key="index">
-        <text class="log-type t-{{item.type}}">{{item.typeText}}</text>
-        <text class="log-text">{{item.text}}</text>
-      </view>
-    </scroll-view>
-    <view class="battle-extra" wx:if="{{battle.extra}}">{{battle.extra}}</view>
-    <view class="battle-reward" wx:if="{{battle.win && battle.rewardText}}">战利 · {{battle.rewardText}}</view>
-    <view class="row" style="margin-top:18rpx">
-      <view class="btn ghost grow" bindtap="skipBattle">跳过</view>
-      <view class="btn gold grow" bindtap="closeBattle">{{battle.win ? '收兵' : '再战'}}</view>
-    </view>
-  </view>
-</view>
-
 <!-- ==================== 剧情浮层 ==================== -->
 <view class="story-layer" wx:if="{{story.show}}">
   <view class="story-inner">

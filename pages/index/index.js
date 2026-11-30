@@ -37,7 +37,7 @@ Page({
     // 福缘
     welfare: { tab: 'quest', tabs: [], quests: [], daily: [], growth: [], gifts: [], shop: [], stories: [], codex: [], codes: [], codeInput: '', codexFaction: '全部', codexRarity: '全部' },
     // 战斗浮层
-    battle: { show: false, title: '', roundIndex: 0, rounds: [], logs: [], win: false, rewardText: '', mode: '', allyHpPct: 100, enemyHpPct: 100 },
+    // 战斗浮层已迁移到独立页面 pages/battle
     // 剧情浮层
     story: { show: false, node: null, index: 0, typed: '', typing: false, choicesShow: false, resultShow: false, resultText: '', choices: [], rewardText: '' },
     // 提示浮层
@@ -440,82 +440,6 @@ Page({
     wx.navigateTo({ url: '/pages/battle/index?mode=boss&arg=' + bossId });
   },
 
-  // ---------------- 战斗演出 ----------------
-  startBattle: function (payload) {
-    var rounds = payload.rounds || [];
-    var prepared = rounds.map(function (r) {
-      return {
-        no: r.no,
-        events: r.events.map(function (e) {
-          return {
-            type: e.type,
-            typeText: typeLabel(e.type),
-            actor: e.actor, target: e.target, value: e.value,
-            crit: !!e.crit, text: e.text
-          };
-        })
-      };
-    });
-    this.setData({
-      'battle.show': true,
-      'battle.mode': payload.mode || 'stage',
-      'battle.title': payload.title,
-      'battle.rounds': prepared,
-      'battle.roundIndex': 0,
-      'battle.logs': prepared.length ? prepared[0].events : [],
-      'battle.win': payload.win,
-      'battle.rewardText': payload.rewardText || '',
-      'battle.extra': payload.extra || '',
-      'battle.allyHpPct': 100,
-      'battle.enemyHpPct': 100
-    });
-    this.refresh();
-    this.playRound();
-  },
-
-  playRound: function () {
-    var self = this;
-    var b = this.data.battle;
-    if (b.roundIndex >= b.rounds.length) {
-      this.setData({ 'battle.roundIndex': b.rounds.length });
-      this.refresh();
-      return;
-    }
-    var round = b.rounds[b.roundIndex];
-    var total = b.rounds.length || 1;
-    var prog = b.roundIndex / total;
-    this.setData({
-      'battle.roundIndex': b.roundIndex,
-      'battle.logs': round.events,
-      'battle.enemyHpPct': Math.max(0, Math.round(100 - prog * 100)),
-      'battle.allyHpPct': Math.max(12, Math.round(100 - prog * 62)),
-      'battle.animKey': 'r' + b.roundIndex + '-' + Date.now()
-    });
-    this.refresh();
-    this.battleTimer = setTimeout(function () {
-      self.playRound();
-    }, 1500);
-  },
-
-  skipBattle: function () {
-    if (this.battleTimer) clearTimeout(this.battleTimer);
-    var b = this.data.battle;
-    var last = b.rounds.length ? b.rounds[b.rounds.length - 1].events : [];
-    this.setData({
-      'battle.roundIndex': b.rounds.length,
-      'battle.logs': last,
-      'battle.enemyHpPct': b.win ? 0 : 30,
-      'battle.allyHpPct': b.win ? 45 : 8
-    });
-    this.refresh();
-  },
-
-  closeBattle: function () {
-    if (this.battleTimer) clearTimeout(this.battleTimer);
-    this.setData({ 'battle.show': false });
-    this.refresh();
-  },
-
   // ---------------- 招募 ----------------
   doDraw: function (e) {
     var count = e.currentTarget.dataset.count === '10' ? 10 : 1;
@@ -837,10 +761,3 @@ function costText(cost) {
   return parts.join(' + ');
 }
 
-function typeLabel(type) {
-  if (type === 'skill') return '技';
-  if (type === 'heal') return '疗';
-  if (type === 'death') return '殁';
-  if (type === 'buff') return 'buff';
-  return '击';
-}

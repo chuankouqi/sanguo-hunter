@@ -118,9 +118,12 @@ cssFiles.forEach(cf => {
 });
 
 // ---------- 9. 包体 ----------
+// 小程序打包只包含项目文件，排除 .git / node_modules 等非发布内容
+const IGNORED_DIRS = new Set(['.git', 'node_modules', '.workbuddy', '.idea', '.vscode']);
 function dirSize(d) {
   let total = 0;
   fs.readdirSync(d, { withFileTypes: true }).forEach(e => {
+    if (e.isDirectory() && IGNORED_DIRS.has(e.name)) return;
     const fp = path.join(d, e.name);
     total += e.isDirectory() ? dirSize(fp) : fs.statSync(fp).size;
   });
