@@ -36,13 +36,26 @@ var HARMONY_SYSTEM = 'HarmonyOS';
 /**
  * 读取设备信息
  *
- * 【重要】这里刻意不使用 wx.getDeviceInfo()：
- *   基础库内部把 wx.getDeviceInfo() 实现为 getSystemInfo({ type: 'deviceInfo' })，
- *   而微信开发者工具的「接口提示」规则插件会拦截 getSystemInfo 调用，
- *   一旦参数 type === 'deviceInfo' 就会在控制台打出 HarmonyOS 平台公告横幅：
- *     「小程序基础库从 3.7.0 起正式支持 HarmonyOS 平台……」
- *   本项目不需要鸿蒙支持，因此改用 wx.getSystemInfoSync() 取同样的字段，
- *   既能拿到 platform / system / brand / model，又不会触发该横幅。
+ * 【为什么不用 wx.getDeviceInfo()】
+ *   开发者工具有一条「接口提示」规则（由服务端下发），会在控制台打出横幅：
+ *     「小程序基础库从 3.7.0 起正式支持 HarmonyOS 平台，
+ *       开发者可通过 wx.getDeviceInfo() 判断平台进行兼容处理……」
+ *
+ *   该横幅的触发条件（已对 DevTools 源码取证）：
+ *     · 规则类型 type:"api"，匹配的是被调用的桥接名，且用 scope 参数校验入参；
+ *     · 基础库把 wx.getDeviceInfo() 实现为
+ *         k9("getSystemInfo", { type: "deviceInfo" })
+ *       其中 k9 即 WeixinJSBridge.invoke —— 桥接名 "getSystemInfo"、
+ *       入参 type="deviceInfo"，与规则完全吻合，因此命中。
+ *
+ *   而 wx.getSystemInfoSync() / wx.getWindowInfo() 在开发者工具模拟器里
+ *   由本地实现接管（走 APPSERVICE_SDK_DEVICE_ACTION 消息取缓存），
+ *   不会经过 invoke()，因此不会被该规则命中。
+ *
+ *   本项目不需要鸿蒙支持，故全工程禁止调用 wx.getDeviceInfo()，
+ *   统一改用 wx.getSystemInfoSync() 取同样的字段。
+ *
+ *   回归检查见 tools/ohos_banner_guard.js。
  */
 function readDeviceInfo() {
   var info = null;
@@ -67,7 +80,8 @@ function readUA() {
 }
 
 /** 读取窗口信息（状态栏高度、安全区），用于 UI 避让
- *  wx.getWindowInfo() 内部走 getSystemInfo({type:'windowInfo'})，不会触发 DevTools 接口提示横幅 */
+ *  wx.getWindowInfo() 在开发者工具模拟器里由本地实现接管，不经过 invoke()，
+ *  不会触发 DevTools 的「接口提示」横幅。 */
 function readWindowInfo() {
   var win = null;
   if (typeof wx.getWindowInfo === 'function') {
