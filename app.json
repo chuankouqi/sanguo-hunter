@@ -1,0 +1,16 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/battle/index"
+  ],
+  "window": {
+    "backgroundColor": "#1c1712",
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#241d16",
+    "navigationBarTitleText": "三国猎人",
+    "navigationBarTextStyle": "white"
+  },
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents",
+  "sitemapLocation": "sitemap.json"
+}

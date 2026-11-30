@@ -1,0 +1,51 @@
+<view class="battle-page">
+
+  <!-- 顶部双方状态条 -->
+  <view class="battle-top">
+    <view class="side side-ally">
+      <view class="side-name">{{allyName}}</view>
+      <view class="bar"><view class="bar-fill ally" style="width:{{allyHpMax ? (allyHp / allyHpMax * 100) : 0}}%"></view></view>
+      <view class="side-power">战力 {{power}}</view>
+    </view>
+    <view class="round-tag">{{title}}</view>
+    <view class="side side-enemy">
+      <view class="side-name">{{enemyName}}</view>
+      <view class="bar"><view class="bar-fill enemy" style="width:{{enemyHpMax ? (enemyHp / enemyHpMax * 100) : 0}}%"></view></view>
+      <view class="side-power">战力 {{enemyPower}}</view>
+    </view>
+  </view>
+
+  <!-- 战斗画布 -->
+  <view class="stage-wrap">
+    <canvas id="stage" type="2d" class="stage-canvas"></canvas>
+    <view class="scene-label">{{sub}}</view>
+    <view class="loading" wx:if="{{!ready}}">布阵中…</view>
+  </view>
+
+  <!-- 底部战报与控制 -->
+  <view class="battle-bottom">
+    <view class="log-box">
+      <view class="log-line" wx:for="{{log}}" wx:key="index">{{item}}</view>
+      <view class="log-empty" wx:if="{{!log.length}}">交锋在即</view>
+    </view>
+    <view class="ctrl-row">
+      <view class="ctrl-btn" bindtap="toggleSpeed">{{speed}}倍速</view>
+      <view class="ctrl-btn" bindtap="skipBattle">跳过</view>
+    </view>
+  </view>
+
+  <!-- 结算浮层 -->
+  <view class="result-mask" wx:if="{{result.show}}">
+    <view class="result-panel">
+      <view class="result-title {{result.win ? 'win' : 'lose'}}">{{result.title}}</view>
+      <view class="result-sub">{{title}}</view>
+      <view class="reward-list" wx:if="{{result.rewards.length}}">
+        <view class="reward-item" wx:for="{{result.rewards}}" wx:key="index">{{item}}</view>
+      </view>
+      <view class="result-empty" wx:elif="{{!result.extra}}">再整旗鼓，来日再战</view>
+      <view class="result-extra" wx:if="{{result.extra}}">{{result.extra}}</view>
+      <view class="result-btn" bindtap="backToBattle">返回</view>
+    </view>
+  </view>
+
+</view>

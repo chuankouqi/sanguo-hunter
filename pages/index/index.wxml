@@ -1,0 +1,633 @@
+<!-- ===== 三国猎人 主页面 ===== -->
+<view class="paper-bg"></view>
+<view class="ink-cloud c1"></view>
+<view class="ink-cloud c2"></view>
+
+<!-- 顶部资源栏 -->
+<view class="topbar">
+  <view class="topbar-inner">
+    <view class="player-box">
+      <view class="player-seal">猎</view>
+      <view class="col">
+        <text class="player-name">{{home.playerName}}</text>
+        <text class="player-sub">Lv.{{home.level}} · 战力 {{home.powerText}}</text>
+      </view>
+    </view>
+    <view class="res-bar">
+      <view class="res-item" wx:for="{{resList}}" wx:key="id">
+        <view class="res-icon {{item.cls}}">{{item.icon}}</view>
+        <text>{{res[item.id]}}</text>
+      </view>
+    </view>
+  </view>
+</view>
+
+<view class="content">
+
+  <!-- ==================== 主城 ==================== -->
+  <view wx:if="{{tab === 'home'}}" class="tab-page">
+    <!-- 挂机 -->
+    <view class="panel idle-panel">
+      <view class="idle-head">
+        <view class="col">
+          <text class="panel-title-text">挂机屯田</text>
+          <text class="idle-sub">离线也按推图进度结算 · 上限 {{home.idle.hours}} 小时</text>
+        </view>
+        <view class="idle-timer">{{home.idle.elapsedText}}</view>
+      </view>
+      <view class="idle-gain">{{home.idle.gainText}}</view>
+      <view class="row" style="margin-top:16rpx">
+        <view class="btn gold grow" bindtap="claimIdle" wx:if="{{home.idle.ready}}">领取收益</view>
+        <view class="btn ghost grow" wx:else>挂机中 · {{home.idle.elapsedText}}</view>
+        <view class="btn sm" bindtap="upgradeIdle">延长上限</view>
+      </view>
+      <view class="idle-push" wx:if="{{home.idle.pushInfo}}">挂机期间自动推图 {{home.idle.pushInfo.count}} 关</view>
+    </view>
+
+    <!-- 章节 -->
+    <view class="panel">
+      <view class="panel-title">
+        <text>当前征程 · {{home.chapter.name}}</text>
+        <text class="sub">{{home.chapter.subtitle}}</text>
+      </view>
+      <view class="chapter-card" bindtap="gotoCampaign" data-chapter="{{home.chapterIndex}}">
+        <image class="chapter-img" src="{{home.chapter.scene}}" mode="aspectFill"></image>
+        <view class="chapter-mask"></view>
+        <view class="chapter-info">
+          <text class="chapter-name">{{home.chapter.name}}</text>
+          <text class="chapter-prog">已通关 {{home.cleared}} / {{home.total}}</text>
+          <view class="progress-bar"><view class="progress-in" style="width:{{home.progressPct}}%"></view></view>
+          <view class="chapter-next" wx:if="{{home.nextStage}}">下一关 · {{home.nextStage.name}}（{{home.nextStage.routeName}}） 推荐战力 {{home.nextStage.power}}</view>
+        </view>
+      </view>
+      <view class="quick-row">
+        <view class="quick-btn" bindtap="openTower">
+          <text class="q-icon">塔</text>
+          <text class="q-name">英灵塔</text>
+          <text class="q-val">{{home.tower}} 层</text>
+        </view>
+        <view class="quick-btn" bindtap="openArena">
+          <text class="q-icon">武</text>
+          <text class="q-name">竞技场</text>
+          <text class="q-val">{{home.arenaRank}}</text>
+        </view>
+        <view class="quick-btn" bindtap="openBoss">
+          <text class="q-icon">魔</text>
+          <text class="q-name">乱世妖孽</text>
+          <text class="q-val">讨伐</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 阵容一览 -->
+    <view class="panel">
+      <view class="panel-title">
+        <text>我的阵容</text>
+        <text class="sub">战力 {{home.powerText}}</text>
+      </view>
+      <view class="slot-row">
+        <view class="slot-mini" wx:for="{{home.slots}}" wx:key="index">
+          <image wx:if="{{!item.empty}}" class="slot-mini-art" src="{{item.art}}" mode="aspectFill"></image>
+          <view wx:else class="slot-mini-empty">{{item.label}}</view>
+          <text class="slot-mini-name">{{item.name}}</text>
+        </view>
+      </view>
+      <view class="btn ghost sm" style="margin-top:14rpx" bindtap="switchTab" data-tab="lineup">前往布阵</view>
+    </view>
+  </view>
+
+  <!-- ==================== 征战 ==================== -->
+  <view wx:if="{{tab === 'campaign'}}" class="tab-page">
+    <view class="mode-tabs">
+      <view class="mode-tab {{battleMode === 'stage' ? 'active' : ''}}" bindtap="switchBattleMode" data-mode="stage">主线推图</view>
+      <view class="mode-tab {{battleMode === 'tower' ? 'active' : ''}}" bindtap="switchBattleMode" data-mode="tower">英灵塔</view>
+      <view class="mode-tab {{battleMode === 'arena' ? 'active' : ''}}" bindtap="switchBattleMode" data-mode="arena">竞技场</view>
+      <view class="mode-tab {{battleMode === 'boss' ? 'active' : ''}}" bindtap="switchBattleMode" data-mode="boss">乱世妖孽</view>
+    </view>
+
+    <!-- 主线 -->
+    <block wx:if="{{battleMode === 'stage'}}">
+      <scroll-view class="chapter-scroll" scroll-x="true">
+        <view class="chapter-tab {{campaign.chapterIndex === item.index ? 'active' : ''}}" wx:for="{{campaign.chapters}}" wx:key="index" bindtap="selectChapter" data-index="{{item.index}}">
+          <text class="ct-name">{{item.name}}</text>
+          <text class="ct-sub">{{item.subtitle}}</text>
+        </view>
+      </scroll-view>
+      <view class="panel scene-panel">
+        <image class="scene-img" src="{{campaign.scene}}" mode="aspectFill"></image>
+        <view class="scene-overlay"></view>
+        <view class="scene-title">{{campaign.chapters[campaign.chapterIndex].name}}</view>
+      </view>
+      <view class="panel">
+        <view class="panel-title">
+          <text>关隘推进</text>
+          <text class="sub">通关后解锁下一关</text>
+        </view>
+        <view class="stage-list">
+          <view class="stage-item {{item.cleared ? 'done' : ''}} {{item.unlocked ? '' : 'locked'}}" wx:for="{{campaign.stages}}" wx:key="index" bindtap="openStage" data-index="{{item.index}}">
+            <view class="stage-node {{item.cleared ? 'cleared' : ''}}">
+              <text wx:if="{{item.cleared}}">✓</text>
+              <text wx:elif="{{item.boss}}">王</text>
+              <text wx:else>{{item.index}}</text>
+            </view>
+            <view class="stage-body">
+              <view class="row-between">
+                <text class="stage-name">{{item.name}}</text>
+                <text class="stage-route" style="color:{{item.routeColor}}">{{item.routeName}}</text>
+              </view>
+              <text class="stage-power">战力 {{item.power}} · {{item.rewardText}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <!-- 英灵塔 -->
+    <block wx:if="{{battleMode === 'tower'}}">
+      <view class="panel tower-panel">
+        <view class="tower-art">
+          <view class="tower-layers">
+            <view class="t-layer l1"></view>
+            <view class="t-layer l2"></view>
+            <view class="t-layer l3"></view>
+          </view>
+          <view class="tower-text">
+            <text class="tower-title">英灵塔</text>
+            <text class="tower-sub">层层挑战古代英灵 · 每十层必有重赏</text>
+          </view>
+        </view>
+        <view class="tower-stat">
+          <view class="col center grow">
+            <text class="ts-num">{{tower.maxFloor}}</text>
+            <text class="ts-label">已抵达层数</text>
+          </view>
+          <view class="col center grow">
+            <text class="ts-num gold">{{tower.nextFloor}}</text>
+            <text class="ts-label">下一层</text>
+          </view>
+          <view class="col center grow">
+            <text class="ts-num">{{tower.needPower}}</text>
+            <text class="ts-label">推荐战力</text>
+          </view>
+        </view>
+        <view class="btn gold" bindtap="towerFight">挑战第 {{tower.nextFloor}} 层</view>
+      </view>
+    </block>
+
+    <!-- 竞技场 -->
+    <block wx:if="{{battleMode === 'arena'}}">
+      <view class="panel">
+        <view class="panel-title">
+          <text>竞技场 · {{arena.rank}}</text>
+          <text class="sub">{{arena.wins}} 胜 {{arena.losses}} 负</text>
+        </view>
+        <scroll-view class="arena-list" scroll-y="true" style="max-height:820rpx">
+          <view class="arena-item {{item.current ? 'active' : ''}} {{item.defeated ? 'defeated' : ''}}" wx:for="{{arena.list}}" wx:key="index" bindtap="selectArena" data-index="{{item.index}}">
+            <view class="arena-rank">{{item.rank}}</view>
+            <view class="grow col">
+              <text class="arena-name">{{item.name}}</text>
+              <text class="arena-motto">「{{item.motto}}」</text>
+            </view>
+            <view class="col arena-right">
+              <text class="arena-power">{{item.power}}</text>
+              <text class="arena-cls">{{item.cls}}</text>
+            </view>
+            <text class="arena-check" wx:if="{{item.defeated}}">胜</text>
+          </view>
+        </scroll-view>
+        <view class="btn gold" style="margin-top:16rpx" bindtap="arenaFight">切磋</view>
+      </view>
+    </block>
+
+    <!-- BOSS -->
+    <block wx:if="{{battleMode === 'boss'}}">
+      <view class="panel">
+        <view class="panel-title">
+          <text>乱世妖孽</text>
+          <text class="sub">单机演算，按战力折算伤害</text>
+        </view>
+        <view class="boss-item" wx:for="{{boss.list}}" wx:key="index" bindtap="selectBoss">
+          <view class="boss-icon {{item.killed ? 'killed' : ''}}">{{item.killed ? '镇' : '魔'}}</view>
+          <view class="grow col">
+            <text class="boss-name">{{item.name}}</text>
+            <text class="boss-desc">{{item.desc}}</text>
+            <text class="boss-reward">首通奖励 · {{item.rewardText}}</text>
+          </view>
+          <text class="boss-hp">{{item.killed ? '已讨伐' : item.hp}}</text>
+        </view>
+      </view>
+    </block>
+  </view>
+
+  <!-- ==================== 招募 ==================== -->
+  <view wx:if="{{tab === 'gacha'}}" class="tab-page">
+    <view class="panel gacha-banner">
+      <view class="banner-glow"></view>
+      <view class="banner-seal">募</view>
+      <text class="banner-name">{{gacha.banner.name}}</text>
+      <text class="banner-desc">{{gacha.banner.desc}}</text>
+    </view>
+    <view class="panel">
+      <view class="pity-row">
+        <view class="col grow">
+          <text class="pity-label">武神保底</text>
+          <text class="pity-num">{{gacha.pity}} / {{gacha.pityMax}}</text>
+        </view>
+        <view class="col center">
+          <text class="pity-label">累计招募</text>
+          <text class="pity-num">{{gacha.total}}</text>
+        </view>
+      </view>
+      <view class="pity-bar"><view class="pity-in" style="width:{{gacha.pityPct}}%"></view></view>
+      <view class="row" style="margin-top:20rpx">
+        <view class="btn grow" bindtap="doDraw" data-count="1">单次招募</view>
+        <view class="btn gold grow" bindtap="doDraw" data-count="10">十连招募</view>
+      </view>
+      <view class="pool-list">
+        <view class="pool-item" wx:for="{{gacha.pools}}" wx:key="id">
+          <text class="pool-name">{{item.name}}</text>
+          <text class="pool-cost">{{item.costText}}</text>
+          <text class="pool-desc">{{item.desc}}</text>
+        </view>
+      </view>
+    </view>
+    <view class="panel">
+      <view class="panel-title"><text>麾下猛将</text><text class="sub">{{gacha.recent.length}} 名</text></view>
+      <view class="recent-grid">
+        <view class="recent-card" wx:for="{{gacha.recent}}" wx:key="uid">
+          <image class="recent-art" src="{{item.art}}" mode="aspectFill" style="border-color:{{item.color}}"></image>
+          <text class="recent-name">{{item.name}}</text>
+          <text class="recent-rarity" style="color:{{item.color}}">{{item.rarityName}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ==================== 阵容 ==================== -->
+  <view wx:if="{{tab === 'lineup'}}" class="tab-page">
+    <view class="panel">
+      <view class="panel-title">
+        <text>布阵 · 战力 {{lineup.power}}</text>
+        <text class="sub">点击站位再点武将</text>
+      </view>
+      <view class="slots">
+        <view class="slot" wx:for="{{lineup.slots}}" wx:key="index" bindtap="selectSlot" data-index="{{item.index}}">
+          <image wx:if="{{!item.empty}}" class="slot-art" src="{{item.art}}" mode="aspectFill" style="border-color:{{item.color}}"></image>
+          <view wx:else class="slot-empty">{{item.label}}</view>
+          <text class="slot-name">{{item.name}}</text>
+          <text class="slot-cls" style="color:{{item.color}}">{{item.cls}}</text>
+          <view class="slot-clear" catchtap="clearSlot" data-index="{{item.index}}">×</view>
+        </view>
+      </view>
+      <view class="btn ghost sm" style="margin-top:16rpx" bindtap="autoLineup">一键最强布阵</view>
+    </view>
+
+    <!-- 羁绊 -->
+    <view class="panel">
+      <view class="panel-title"><text>羁绊</text><text class="sub">同阵激活加成</text></view>
+      <view class="bind-grid">
+        <view class="bind-card {{item.active ? 'active' : ''}}" wx:for="{{lineup.bindings}}" wx:key="id">
+          <view class="bind-icon">{{item.icon}}</view>
+          <view class="grow col">
+            <text class="bind-name">{{item.name}} <text class="bind-hit">{{item.hit}}/{{item.need}}</text></text>
+            <text class="bind-desc">{{item.desc}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 武将列表 -->
+    <view class="panel">
+      <view class="panel-title"><text>麾下武将</text><text class="sub">{{lineup.cards.length}} 名</text></view>
+      <scroll-view class="filter-scroll" scroll-x="true">
+        <view class="filter-chip {{lineup.filter === item ? 'active' : ''}}" wx:for="{{lineup.filters}}" wx:key="*this" bindtap="filterLineup" data-filter="{{item}}">{{item}}</view>
+      </scroll-view>
+      <view class="card-grid">
+        <view class="hero-card {{item.uid === lineup.selectedUid ? 'selected' : ''}}" wx:for="{{lineup.filteredCards}}" wx:key="uid" bindtap="selectCard" data-uid="{{item.uid}}" style="border-color:{{item.color}}">
+          <image class="hero-art" src="{{item.art}}" mode="aspectFill"></image>
+          <view class="hero-info">
+            <text class="hero-name">{{item.name}}</text>
+            <text class="hero-title">{{item.title}}</text>
+            <view class="row-between">
+              <text class="hero-lv">Lv.{{item.level}} · {{item.star}}★</text>
+              <text class="hero-power">{{item.power}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 武将详情 -->
+    <view class="panel detail-panel" wx:if="{{detail}}">
+      <view class="detail-head">
+        <image class="detail-art" src="{{detail.art}}" mode="aspectFill" style="border-color:{{detail.color}}"></image>
+        <view class="grow col">
+          <text class="detail-name">{{detail.name}}</text>
+          <text class="detail-sub">{{detail.faction}} · {{detail.className}} · {{detail.rarityName}}</text>
+          <text class="detail-title">「{{detail.title}}」</text>
+          <view class="detail-stats">
+            <text class="ds">攻 {{detail.atk}}</text>
+            <text class="ds">兵 {{detail.hp}}</text>
+            <text class="ds">防 {{detail.def}}</text>
+            <text class="ds">速 {{detail.speed}}</text>
+          </view>
+        </view>
+      </view>
+      <view class="skill-list">
+        <view class="skill-item" wx:for="{{detail.skills}}" wx:key="name">
+          <text class="skill-name">{{item.name}}</text>
+          <text class="skill-text">{{item.text}}</text>
+        </view>
+      </view>
+      <view class="btn-row">
+        <view class="btn sm" bindtap="upgradeCard">升级</view>
+        <view class="btn sm" bindtap="upgradeCardTen">升十级</view>
+        <view class="btn sm" bindtap="starUpCard">突破</view>
+        <view class="btn sm" bindtap="upgradeSkill">技能</view>
+      </view>
+      <view class="cost-row">
+        <text class="cost-text">升级 {{detail.upgradeCost.silver}} 银 / {{detail.upgradeCost.iron}} 铁</text>
+        <text class="cost-text">突破 {{detail.starCost.soul}} 魂 / {{detail.starCost.iron}} 铁</text>
+        <text class="cost-text">技能 {{detail.skillCost.soul}} 魂 / {{detail.skillCost.iron}} 铁</text>
+      </view>
+      <view class="equip-title">装备</view>
+      <view class="equip-slots">
+        <view class="eq-slot" wx:for="{{detail.equippedSlots}}" wx:key="slot">
+          <text class="eq-slot-name">{{item.slotName}}</text>
+          <text class="eq-slot-value">{{item.name}}</text>
+          <view class="btn xs" catchtap="upgradeEquip" data-slot="{{item.slot}}">强化+{{item.level}}</view>
+        </view>
+      </view>
+      <view class="equip-picker">
+        <view class="equip-item" wx:for="{{detail.equipList}}" wx:key="id" bindtap="equipItem" data-id="{{item.id}}">
+          <text class="eq-name" style="color:{{item.rarityColor}}">{{item.name}}</text>
+          <text class="eq-bonus">{{item.bonusText}}</text>
+          <text class="eq-extra">{{item.extra}}</text>
+        </view>
+      </view>
+      <view class="inherit-title">一键继承 · 把当前武将的养成转移给其他武将</view>
+      <scroll-view class="inherit-scroll" scroll-x="true">
+        <view class="inherit-item" wx:for="{{lineup.otherCards}}" wx:key="uid" bindtap="inheritTo" data-uid="{{item.uid}}">
+          <image class="inherit-art" src="{{item.art}}" mode="aspectFill"></image>
+          <text class="inherit-name">{{item.name}}</text>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <!-- ==================== 行囊 ==================== -->
+  <view wx:if="{{tab === 'bag'}}" class="tab-page">
+    <view class="panel">
+      <view class="panel-title"><text>装备库</text><text class="sub">在武将详情中穿戴</text></view>
+      <view class="mode-tabs">
+        <view class="mode-tab {{bag.slot === 'weapon' ? 'active' : ''}}" bindtap="switchBagSlot" data-slot="weapon">神兵</view>
+        <view class="mode-tab {{bag.slot === 'toy' ? 'active' : ''}}" bindtap="switchBagSlot" data-slot="toy">奇珍</view>
+        <view class="mode-tab {{bag.slot === 'rune' ? 'active' : ''}}" bindtap="switchBagSlot" data-slot="rune">兵符</view>
+      </view>
+      <view class="equip-grid">
+        <view class="equip-card" wx:for="{{bag.visibleItems}}" wx:key="id" style="border-color:{{item.rarityColor}}">
+          <view class="eqc-icon" style="background:{{item.rarityColor}}">{{item.icon}}</view>
+          <view class="grow col">
+            <text class="eqc-name" style="color:{{item.rarityColor}}">{{item.name}}</text>
+            <text class="eqc-bonus">{{item.bonusText}}</text>
+            <text class="eqc-extra">{{item.extra}}</text>
+          </view>
+          <text class="eqc-owner" wx:if="{{item.owner}}">{{item.owner}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ==================== 福缘 ==================== -->
+  <view wx:if="{{tab === 'welfare'}}" class="tab-page">
+    <view class="mode-tabs">
+      <view class="mode-tab {{welfare.tab === 'quest' ? 'active' : ''}}" bindtap="switchWelfareTab" data-tab="quest">任务</view>
+      <view class="mode-tab {{welfare.tab === 'gift' ? 'active' : ''}}" bindtap="switchWelfareTab" data-tab="gift">礼包</view>
+      <view class="mode-tab {{welfare.tab === 'shop' ? 'active' : ''}}" bindtap="switchWelfareTab" data-tab="shop">兑换</view>
+      <view class="mode-tab {{welfare.tab === 'story' ? 'active' : ''}}" bindtap="switchWelfareTab" data-tab="story">剧情</view>
+      <view class="mode-tab {{welfare.tab === 'codex' ? 'active' : ''}}" bindtap="switchWelfareTab" data-tab="codex">图鉴</view>
+    </view>
+
+    <!-- 任务 -->
+    <block wx:if="{{welfare.tab === 'quest'}}">
+      <view class="panel">
+        <view class="panel-title"><text>每日任务</text><text class="sub">每日刷新</text></view>
+        <view class="quest-item" wx:for="{{welfare.daily}}" wx:key="id">
+          <view class="grow col">
+            <text class="q-name">{{item.name}}</text>
+            <text class="q-desc">{{item.desc}}</text>
+            <view class="q-progress"><view class="q-in" style="width:{{item.pct}}%"></view></view>
+            <text class="q-num">{{item.cur}} / {{item.target}}</text>
+          </view>
+          <view class="btn sm {{item.done && !item.claimed ? 'gold' : 'ghost'}}" bindtap="claimQuest" data-id="{{item.id}}" wx:if="{{!item.claimed}}">领取</view>
+          <text class="q-done" wx:else>已领</text>
+        </view>
+      </view>
+      <view class="panel">
+        <view class="panel-title"><text>成长任务</text><text class="sub">永久累计</text></view>
+        <view class="quest-item" wx:for="{{welfare.growth}}" wx:key="id">
+          <view class="grow col">
+            <text class="q-name">{{item.name}}</text>
+            <text class="q-desc">{{item.desc}}</text>
+            <view class="q-progress"><view class="q-in" style="width:{{item.pct}}%"></view></view>
+            <text class="q-num">{{item.cur}} / {{item.target}}</text>
+          </view>
+          <view class="btn sm {{item.done && !item.claimed ? 'gold' : 'ghost'}}" bindtap="claimQuest" data-id="{{item.id}}" wx:if="{{!item.claimed}}">领取</view>
+          <text class="q-done" wx:else>已领</text>
+        </view>
+        <view class="btn gold" style="margin-top:16rpx" bindtap="claimAll">一键领取全部</view>
+      </view>
+    </block>
+
+    <!-- 礼包 -->
+    <block wx:if="{{welfare.tab === 'gift'}}">
+      <view class="panel">
+        <view class="panel-title"><text>条件礼包</text><text class="sub">全部免费 · 达成条件即可领取</text></view>
+        <view class="gift-item {{item.claimed ? 'claimed' : ''}}" wx:for="{{welfare.gifts}}" wx:key="id">
+          <view class="gift-tier">{{item.tier}}</view>
+          <view class="grow col">
+            <text class="gift-name">{{item.name}}</text>
+            <text class="gift-desc">{{item.desc}}</text>
+            <text class="gift-cond">{{item.conditionText}} （{{item.cur}} / {{item.need}}）</text>
+            <view class="gift-progress"><view class="gift-in" style="width:{{item.progressPct}}%"></view></view>
+            <text class="gift-reward">{{item.rewardText}}</text>
+          </view>
+          <view class="btn sm {{item.met && !item.claimed ? 'gold' : 'ghost'}}" bindtap="claimGift" data-id="{{item.id}}" wx:if="{{!item.claimed}}">领取</view>
+          <text class="q-done" wx:else>已领</text>
+        </view>
+        <view class="btn gold" style="margin-top:16rpx" bindtap="claimAllGifts">一键领取全部</view>
+      </view>
+    </block>
+
+    <!-- 兑换 -->
+    <block wx:if="{{welfare.tab === 'shop'}}">
+      <view class="panel">
+        <view class="panel-title"><text>兑换所</text><text class="sub">用游戏内资源兑换</text></view>
+        <view class="shop-item" wx:for="{{welfare.shop}}" wx:key="id">
+          <view class="shop-icon">{{item.icon}}</view>
+          <view class="grow col">
+            <text class="shop-name">{{item.name}}</text>
+            <text class="shop-desc">{{item.desc}}</text>
+          </view>
+          <view class="btn sm" bindtap="buyShop" data-id="{{item.id}}">{{item.costText}}</view>
+        </view>
+      </view>
+      <view class="panel">
+        <view class="panel-title"><text>密令兑换</text><text class="sub">输入口令获取奖励</text></view>
+        <input class="code-input" value="{{welfare.codeInput}}" placeholder="输入密令，如 SANGUO666" bindinput="onCodeInput" confirm-type="done" bindconfirm="redeem" />
+        <view class="btn gold" style="margin-top:14rpx" bindtap="redeem">兑换</view>
+        <view class="code-list">
+          <view class="code-item" wx:for="{{welfare.codes}}" wx:key="code" bindtap="fillCode" data-code="{{item.code}}">
+            <text class="code-text">{{item.code}}</text>
+            <text class="code-desc">{{item.desc}}</text>
+            <text class="code-used" wx:if="{{item.used}}">已用</text>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <!-- 剧情 -->
+    <block wx:if="{{welfare.tab === 'story'}}">
+      <view class="panel">
+        <view class="panel-title"><text>剧情抉择</text><text class="sub">不同选择不同结局</text></view>
+        <view class="story-item {{item.unlocked ? '' : 'locked'}} {{item.chosen >= 0 ? 'done' : ''}}" wx:for="{{welfare.stories}}" wx:key="id" bindtap="openStory" data-id="{{item.id}}">
+          <view class="story-seal">{{item.speaker}}</view>
+          <view class="grow col">
+            <text class="story-title">{{item.title}}</text>
+            <text class="story-speaker">{{item.speaker}}</text>
+            <text class="story-result" wx:if="{{item.chosen >= 0}}">{{item.result}}</text>
+            <text class="story-lock" wx:else>{{item.unlocked ? '点击展开 · 做出你的选择' : '通关对应关卡解锁'}}</text>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <!-- 图鉴 -->
+    <block wx:if="{{welfare.tab === 'codex'}}">
+      <view class="panel">
+        <view class="panel-title"><text>名将图鉴</text><text class="sub">{{welfare.codex.length}} / {{codexTotal}}</text></view>
+        <scroll-view class="filter-scroll" scroll-x="true">
+          <view class="filter-chip {{welfare.codexFaction === item ? 'active' : ''}}" wx:for="{{codexFactions}}" wx:key="*this" bindtap="setCodexFaction" data-value="{{item}}">{{item}}</view>
+        </scroll-view>
+        <scroll-view class="filter-scroll" scroll-x="true">
+          <view class="filter-chip {{welfare.codexRarity === item ? 'active' : ''}}" wx:for="{{codexRarities}}" wx:key="*this" bindtap="setCodexRarity" data-value="{{item}}">{{item}}</view>
+        </scroll-view>
+        <view class="codex-grid">
+          <view class="codex-card {{item.owned ? 'owned' : ''}}" wx:for="{{welfare.codex}}" wx:key="id">
+            <image class="codex-art" src="{{item.art}}" mode="aspectFill" style="border-color:{{item.rarityColor}}"></image>
+            <text class="codex-name">{{item.name}}</text>
+            <text class="codex-rarity" style="color:{{item.rarityColor}}">{{item.rarityName}}</text>
+            <text class="codex-lv" wx:if="{{item.owned}}">Lv.{{item.level}} · {{item.star}}★</text>
+            <text class="codex-lv" wx:else>未收录</text>
+          </view>
+        </view>
+      </view>
+    </block>
+  </view>
+
+</view>
+
+<!-- ==================== 底部导航 ==================== -->
+<view class="tabbar">
+  <view class="tab-item {{tab === item.id ? 'active' : ''}}" wx:for="{{tabs}}" wx:key="id" bindtap="switchTab" data-tab="{{item.id}}">
+    <text class="tab-icon">{{item.icon}}</text>
+    <text>{{item.name}}</text>
+    <view class="tab-badge" wx:if="{{item.id === 'welfare' && claimable > 0}}">{{claimable}}</view>
+  </view>
+</view>
+
+<!-- ==================== 战斗浮层 ==================== -->
+<view class="battle-layer" wx:if="{{battle.show}}">
+  <view class="battle-inner">
+    <view class="battle-title">{{battle.title}}</view>
+    <view class="battle-round">第 {{battle.roundIndex + 1}} / {{battle.rounds.length}} 回合</view>
+    <view class="battle-stage">
+      <view class="bs-side">
+        <view class="bs-fighter">我军</view>
+        <view class="bs-hp"><view class="bs-hp-in" style="width:{{battle.allyHpPct}}%"></view></view>
+      </view>
+      <view class="bs-vs">斩</view>
+      <view class="bs-side">
+        <view class="bs-fighter">敌军</view>
+        <view class="bs-hp enemy"><view class="bs-hp-in" style="width:{{battle.enemyHpPct}}%"></view></view>
+      </view>
+    </view>
+    <scroll-view class="battle-log" scroll-y="true" style="max-height:520rpx">
+      <view class="log-item" wx:for="{{battle.logs}}" wx:key="index">
+        <text class="log-type t-{{item.type}}">{{item.typeText}}</text>
+        <text class="log-text">{{item.text}}</text>
+      </view>
+    </scroll-view>
+    <view class="battle-extra" wx:if="{{battle.extra}}">{{battle.extra}}</view>
+    <view class="battle-reward" wx:if="{{battle.win && battle.rewardText}}">战利 · {{battle.rewardText}}</view>
+    <view class="row" style="margin-top:18rpx">
+      <view class="btn ghost grow" bindtap="skipBattle">跳过</view>
+      <view class="btn gold grow" bindtap="closeBattle">{{battle.win ? '收兵' : '再战'}}</view>
+    </view>
+  </view>
+</view>
+
+<!-- ==================== 剧情浮层 ==================== -->
+<view class="story-layer" wx:if="{{story.show}}">
+  <view class="story-inner">
+    <view class="story-head">
+      <view class="story-seal-big">{{story.node.speaker}}</view>
+      <view class="col grow">
+        <text class="story-h-title">{{story.node.title}}</text>
+        <text class="story-h-speaker">{{story.node.speaker}}</text>
+      </view>
+      <view class="story-close" bindtap="closeStory">×</view>
+    </view>
+    <view class="story-body">
+      <view class="story-line" wx:if="{{!story.resultShow}}">
+        <text class="sl-text">{{story.typed}}<text class="cursor" wx:if="{{story.typing}}">▌</text></text>
+      </view>
+      <view class="story-result-box" wx:if="{{story.resultShow}}">
+        <text class="sr-text">{{story.resultText}}</text>
+        <view class="sr-reward" wx:if="{{story.rewardText}}">获得 · {{story.rewardText}}</view>
+      </view>
+    </view>
+    <view class="story-choices" wx:if="{{story.choicesShow}}">
+      <view class="choice-btn" wx:for="{{story.choices}}" wx:key="text" bindtap="chooseStory" data-index="{{index}}">
+        <text class="choice-text">{{item.text}}</text>
+      </view>
+    </view>
+    <view class="story-next" wx:if="{{!story.choicesShow && !story.resultShow}}" bindtap="advanceStory">
+      {{story.typing ? '跳过' : (story.index < story.node.lines.length - 1 ? '继续' : '做出选择')}}
+    </view>
+    <view class="story-next done" wx:if="{{story.resultShow}}" bindtap="closeStory">收下此局</view>
+  </view>
+</view>
+
+<!-- ==================== 抽卡结果 ==================== -->
+<view class="draw-layer" wx:if="{{gacha.showResult}}">
+  <view class="draw-inner">
+    <view class="draw-title">群雄来投</view>
+    <scroll-view class="draw-grid" scroll-y="true" style="max-height:900rpx">
+      <view class="draw-card r-{{item.rarity}}" wx:for="{{gacha.results}}" wx:key="index" style="border-color:{{item.color}}">
+        <image class="draw-art" src="{{item.art}}" mode="aspectFill"></image>
+        <text class="draw-name">{{item.name}}</text>
+        <text class="draw-rarity" style="color:{{item.color}}">{{item.rarityName}}</text>
+        <text class="draw-dup" wx:if="{{item.dup}}">将魂 +{{item.soul}}</text>
+      </view>
+    </scroll-view>
+    <view class="btn gold" style="margin-top:18rpx" bindtap="closeDraw">收下</view>
+  </view>
+</view>
+
+<!-- ==================== 通用弹层 ==================== -->
+<view class="modal-layer" wx:if="{{modal.show}}" bindtap="closeModal">
+  <view class="modal-inner" catchtap="noop">
+    <view class="modal-title">{{modal.title}}</view>
+    <view class="modal-lines">
+      <text class="modal-line" wx:for="{{modal.lines}}" wx:key="index">{{item}}</text>
+    </view>
+    <view class="row" style="margin-top:20rpx">
+      <view class="btn ghost grow" wx:for="{{modal.actions}}" wx:key="text" catchtap="modalAction" data-index="{{index}}">{{item.text}}</view>
+      <view class="btn gold grow" catchtap="closeModal" wx:if="{{modal.actions.length === 0}}">确定</view>
+    </view>
+  </view>
+</view>
+
+<!-- ==================== Toast ==================== -->
+<view class="toast" wx:if="{{toast}}">{{toast}}</view>
